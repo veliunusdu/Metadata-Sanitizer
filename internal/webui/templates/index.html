@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metadata Sanitizer</title>
+    <!-- Include Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Include Dropzone -->
+    <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/dropzone@5/dist/min/dropzone.min.css" type="text/css" />
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --danger-bg: #fef2f2;
+            --danger-border: #f87171;
+            --danger-text: #dc2626;
+            --warning-bg: #fffbeb;
+            --warning-border: #fbbf24;
+            --warning-text: #d97706;
+            --success-bg: #f0fdf4;
+            --success-border: #4ade80;
+            --success-text: #16a34a;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        h1 span { color: var(--primary); }
+
+        .system-status { display: flex; gap: 0.5rem; align-items: center; }
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge.success { background-color: var(--success-text); color: white; }
+        .badge.error { background-color: var(--text-muted); color: white; }
+
+        /* Mode Toggle */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 0.5rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: var(--primary); background: var(--bg-body); }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: var(--shadow-sm); }
+
+        /* Upload Cards */
+        .upload-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+        .section-desc { color: var(--text-muted); margin-bottom: 1.5rem; }
+
+        /* File Input */
+        input[type="file"] {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Checkboxes */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            background: var(--bg-body);
+            padding: 1.5rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+        }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+        .checkbox-label input { width: 1.2rem; height: 1.2rem; accent-color: var(--primary); }
+
+        /* Buttons */
+        .btn-primary {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+            text-decoration: none;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        /* Dropzone Overrides */
+        .dropzone {
+            border: 2px dashed var(--primary);
+            border-radius: var(--radius-md);
+            background: #f8fafc;
+            color: var(--primary);
+            font-weight: 500;
+            padding: 3rem 2rem;
+            transition: all 0.2s;
+        }
+        .dropzone:hover { background: #eff6ff; }
+        .dropzone .dz-message { margin: 0; font-size: 1.1rem; }
+
+        /* Results Section */
+        #results { margin-top: 3rem; }
+        
+        .alert {
+            padding: 1.5rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 2rem;
+            border-left: 4px solid transparent;
+        }
+        .alert h3 { margin-bottom: 0.5rem; font-size: 1.25rem; }
+        .alert ul { list-style: none; margin-top: 0.5rem; font-size: 0.95rem; }
+        .alert li { margin-bottom: 0.25rem; }
+        
+        .alert.high { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+        .alert.medium { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning-text); }
+        .alert.low { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+
+        /* Comparison Cards */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        @media (max-width: 768px) { .comparison-grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        .card-header {
+            padding: 1rem 1.5rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .card-header.unsafe { background: var(--danger-bg); color: var(--danger-text); }
+        .card-header.safe { background: var(--success-bg); color: var(--success-text); }
+        
+        .card-media {
+            background: #f8fafc;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 250px;
+        }
+        .card-media img, .card-media video {
+            max-width: 100%;
+            max-height: 250px;
+            object-fit: contain;
+            border-radius: 4px;
+            box-shadow: var(--shadow-sm);
+        }
+        .card-media audio { width: 100%; }
+        .card-media .placeholder {
+            color: var(--text-muted);
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-data {
+            padding: 1.5rem;
+            flex-grow: 1;
+            background: #fafafa;
+        }
+        .data-list {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85rem;
+            max-height: 300px;
+            overflow-y: auto;
+            background: white;
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+        }
+        .data-item {
+            margin-bottom: 0.4rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px dashed var(--border);
+            word-break: break-all;
+        }
+        .data-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .data-key { color: #8b5cf6; font-weight: 600; }
+        .data-value { color: var(--text-main); }
+        .data-empty { color: var(--success-text); font-style: italic; font-weight: 500; text-align: center; padding: 1rem; }
+
+        .download-box {
+            margin-top: 3rem;
+            padding: 2rem;
+            background: white;
+            border-radius: var(--radius-lg);
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+        }
+        .download-box h3 { margin-bottom: 0.5rem; color: var(--text-main); }
+        .download-box p { color: var(--text-muted); margin-bottom: 1.5rem; }
+
+        footer {
+            margin-top: 4rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Metadata <span>Sanitizer</span></h1>
+            <div class="system-status">
+                {{if .FFMPEGAvailable}}
+                    <span class="badge success" title="Media support enabled">FFMPEG OK</span>
+                {{else}}
+                    <span class="badge error" title="Install FFMPEG for Video/Audio support">No FFMPEG</span>
+                {{end}}
+                {{if .ExifToolAvailable}}
+                    <span class="badge success" title="Selective cleaning enabled">ExifTool OK</span>
+                {{else}}
+                    <span class="badge error" title="Install ExifTool for selective cleaning">No ExifTool</span>
+                {{end}}
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchMode('single')">🔍 Inspect & Sanitize (Single)</button>
+            <button class="tab-btn" onclick="switchMode('bulk')">📦 Batch Process (ZIP)</button>
+        </div>
+
+        <!-- SINGLE FILE MODE -->
+        <div id="single-section" class="upload-card">
+            <h2 class="section-title">Analyze a single file</h2>
+            <p class="section-desc">Upload an Image, PDF, Video, or Office document to see exactly what hidden data it contains, then strip it safely.</p>
+            
+            <form action="/upload" method="post" enctype="multipart/form-data">
+                <input type="file" name="file" required>
+                
+                <div class="options-grid">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="remove_gps" checked>
+                        <span>Remove Location (GPS)</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="remove_device" checked>
+                        <span>Remove Device Info</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="remove_time" checked>
+                        <span>Remove Timestamps</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="remove_author" checked>
+                        <span>Remove Author/Copyright</span>
+                    </label>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: -10px; margin-bottom: 1.5rem;">* If none are selected, a complete sanitization is performed.</p>
+
+                <button type="submit" class="btn-primary">Analyze & Sanitize</button>
+            </form>
+        </div>
+
+        <!-- BULK MODE -->
+        <div id="bulk-section" class="upload-card" style="display: none;">
+            <h2 class="section-title">Batch Processing</h2>
+            <p class="section-desc">Drag and drop multiple files here. We'll strip all metadata and give you a clean ZIP file.</p>
+            
+            <form action="/bulk-upload" class="dropzone" id="my-dropzone">
+                <div class="dz-message" data-dz-message><span>Drop files here or click to browse</span></div>
+            </form>
+            
+            <div id="zip-download-area" style="display: none; margin-top: 1.5rem; padding: 1.5rem; background: var(--success-bg); border: 1px solid var(--success-border); border-radius: var(--radius-md); text-align: center;">
+                <h3 style="color: var(--success-text); margin-bottom: 1rem;">✅ Processing Complete</h3>
+                <a id="zip-link" href="#" class="btn-primary" download style="width: auto; padding: 0.5rem 2rem;">Download Clean Files (ZIP)</a>
+            </div>
+        </div>
+
+        <!-- RESULTS SECTION -->
+        {{if .OriginalFile}}
+        <div id="results">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.5rem;">Security Report</h2>
+            
+            <!-- Privacy Alert -->
+            <div class="alert {{if eq .Privacy.Level "High"}}high{{else if eq .Privacy.Level "Medium"}}medium{{else}}low{{end}}">
+                <h3>Risk Level: {{.Privacy.Level}} ({{.Privacy.Score}}/100)</h3>
+                <ul>
+                    {{if .Privacy.GPSFound}}<li>📍 <strong>Location Leak:</strong> GPS coordinates were found embedded in this file.</li>{{end}}
+                    {{if .Privacy.DeviceFound}}<li>📱 <strong>Hardware Leak:</strong> Camera model, serial number, or software detected.</li>{{end}}
+                    {{if .Privacy.AuthorFound}}<li>👤 <strong>Identity Leak:</strong> Author name or copyright information detected.</li>{{end}}
+                    {{if and (not .Privacy.GPSFound) (not .Privacy.DeviceFound) (not .Privacy.AuthorFound)}}<li>✅ <strong>Safe:</strong> No critical personal identifiers were detected in the original file.</li>{{end}}
+                </ul>
+            </div>
+
+            <div class="comparison-grid">
+                <!-- BEFORE -->
+                <div class="card">
+                    <div class="card-header unsafe">
+                        <span>Original File</span>
+                        <span style="font-size: 0.8rem; background: rgba(0,0,0,0.1); padding: 0.2rem 0.5rem; border-radius: 4px;">Contains Data</span>
+                    </div>
+                    <div class="card-media">
+                        {{if eq .FileType "image"}}
+                            <img src="{{.OriginalFile}}" alt="Original">
+                        {{else if eq .FileType "video"}}
+                            <video src="{{.OriginalFile}}" controls></video>
+                        {{else if eq .FileType "audio"}}
+                            <audio src="{{.OriginalFile}}" controls></audio>
+                        {{else if eq .FileType "pdf"}}
+                            <div class="placeholder"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> PDF Document</div>
+                        {{else if eq .FileType "office"}}
+                            <div class="placeholder"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M3 15h6"></path><path d="M3 18h6"></path></svg> Office Document</div>
+                        {{else}}
+                            <div class="placeholder">Unsupported Visual Preview</div>
+                        {{end}}
+                    </div>
+                    <div class="card-data">
+                        <div style="font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">Extracted Metadata:</div>
+                        <div class="data-list">
+                            {{range $key, $val := .OriginalMetadata}}
+                                <div class="data-item"><span class="data-key">{{$key}}:</span> <span class="data-value">{{$val}}</span></div>
+                            {{else}}
+                                <div class="data-empty">No readable metadata found.</div>
+                            {{end}}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AFTER -->
+                <div class="card">
+                    <div class="card-header safe">
+                        <span>Sanitized File</span>
+                        <span style="font-size: 0.8rem; background: rgba(0,0,0,0.1); padding: 0.2rem 0.5rem; border-radius: 4px;">Cleaned</span>
+                    </div>
+                    <div class="card-media">
+                        {{if eq .FileType "image"}}
+                            <img src="{{.CleanedFile}}" alt="Cleaned">
+                        {{else if eq .FileType "video"}}
+                            <video src="{{.CleanedFile}}" controls></video>
+                        {{else if eq .FileType "audio"}}
+                            <audio src="{{.CleanedFile}}" controls></audio>
+                        {{else if eq .FileType "pdf"}}
+                            <div class="placeholder"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> PDF Document</div>
+                        {{else if eq .FileType "office"}}
+                            <div class="placeholder"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M3 15h6"></path><path d="M3 18h6"></path></svg> Office Document</div>
+                        {{else}}
+                            <div class="placeholder">Unsupported Visual Preview</div>
+                        {{end}}
+                    </div>
+                    <div class="card-data">
+                        <div style="font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">Extracted Metadata:</div>
+                        <div class="data-list">
+                            {{range $key, $val := .CleanedMetadata}}
+                                <div class="data-item"><span class="data-key">{{$key}}:</span> <span class="data-value">{{$val}}</span></div>
+                            {{else}}
+                                <div class="data-empty">✨ All sensitive metadata stripped!</div>
+                            {{end}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="download-box">
+                <h3>Your file is secure.</h3>
+                <p>The sanitization process is complete and the file is ready for safe sharing.</p>
+                <a href="{{.CleanedFile}}" class="btn-primary" download style="width: auto;">Download Sanitized File</a>
+            </div>
+        </div>
+        
+        <script>
+            // Auto-scroll to results if they exist
+            document.addEventListener("DOMContentLoaded", function() {
+                const results = document.getElementById('results');
+                if (results) {
+                    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        </script>
+        {{end}}
+
+        <footer>
+            Built with Go • Zero-Persistence Security Model
+        </footer>
+    </div>
+
+    <script>
+        function switchMode(mode) {
+            document.getElementById('single-section').style.display = mode === 'single' ? 'block' : 'none';
+            document.getElementById('bulk-section').style.display = mode === 'bulk' ? 'block' : 'none';
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            // Hide single results if switching to bulk
+            const results = document.getElementById('results');
+            if (results && mode === 'bulk') {
+                results.style.display = 'none';
+            } else if (results && mode === 'single') {
+                results.style.display = 'block';
+            }
+        }
+
+        // Initialize Dropzone
+        Dropzone.options.myDropzone = {
+            paramName: "file",
+            maxFilesize: 50, // MB
+            parallelUploads: 1, 
+            uploadMultiple: false,
+            acceptedFiles: "image/*,application/pdf,video/*,audio/*,.docx,.xlsx,.pptx",
+            dictDefaultMessage: "Drop files here or click to browse",
+            init: function() {
+                this.on("success", function(file, response) {
+                    const dlArea = document.getElementById('zip-download-area');
+                    dlArea.style.display = 'block';
+                    document.getElementById('zip-link').href = response.zipUrl;
+                    
+                    // Add a slight highlight animation
+                    dlArea.animate([
+                        { backgroundColor: '#dcfce7' },
+                        { backgroundColor: '#f0fdf4' }
+                    ], { duration: 1000 });
+                });
+            }
+        };
+    </script>
+</body>
+</html>
